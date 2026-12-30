@@ -25,23 +25,30 @@ class FederatedWorker:
     traits: dict[str, float]  # density, warmth, structure, experimentalism, contrast
     style_dataset: dict[str, Any]
     base_payout_weight: float
+    origin_server: str = ""
 
 
 def load_federated_workers(json_path: Path = WORKERS_JSON_PATH) -> list[FederatedWorker]:
     raw_items = json.loads(json_path.read_text(encoding="utf-8"))
-    return [
-        FederatedWorker(
-            worker_id=item["worker_id"],
-            owner_handle=item["owner_handle"],
-            domain=item["domain"],
-            thread_id=item["thread_id"],
-            archetype=item["archetype"],
-            traits=item["traits"],
-            style_dataset=item["style_dataset"],
-            base_payout_weight=float(item["base_payout_weight"]),
+    workers = []
+    for item in raw_items:
+        domain = item["domain"]
+        thread_id = item["thread_id"]
+        origin = item.get("origin_server") or f"https://{domain}-{thread_id}.fednode.local"
+        workers.append(
+            FederatedWorker(
+                worker_id=item["worker_id"],
+                owner_handle=item["owner_handle"],
+                domain=domain,
+                thread_id=thread_id,
+                archetype=item["archetype"],
+                traits=item["traits"],
+                style_dataset=item["style_dataset"],
+                base_payout_weight=float(item["base_payout_weight"]),
+                origin_server=origin,
+            )
         )
-        for item in raw_items
-    ]
+    return workers
 
 
 FEDERATED_WORKERS: list[FederatedWorker] = load_federated_workers()
@@ -104,6 +111,7 @@ def select_federated_threads(
                 "worker_id": w.worker_id,
                 "thread_id": w.thread_id,
                 "owner_handle": w.owner_handle,
+                "origin_server": w.origin_server,
                 "archetype": w.archetype,
                 "affinity": aff,
             }
@@ -163,6 +171,7 @@ def synthesize_local_llm_content(
     return {
         "writing": {
             "source_thread": w_sel["worker"].thread_id,
+            "origin_server": w_sel["worker"].origin_server,
             "owner_handle": w_sel["worker"].owner_handle,
             "archetype": w_sel["worker"].archetype,
             "headline": w_data["headline"],
@@ -172,6 +181,7 @@ def synthesize_local_llm_content(
         },
         "css": {
             "source_thread": c_sel["worker"].thread_id,
+            "origin_server": c_sel["worker"].origin_server,
             "owner_handle": c_sel["worker"].owner_handle,
             "archetype": c_sel["worker"].archetype,
             "layout_mode": c_data["layout_mode"],
@@ -180,6 +190,7 @@ def synthesize_local_llm_content(
         },
         "pictures": {
             "source_thread": p_sel["worker"].thread_id,
+            "origin_server": p_sel["worker"].origin_server,
             "owner_handle": p_sel["worker"].owner_handle,
             "archetype": p_sel["worker"].archetype,
             "slot": p_data["slot"],
@@ -189,93 +200,179 @@ def synthesize_local_llm_content(
     }
 
 
-def build_banner_ad_and_telemetry(
+def analyze_banner_ad_and_donation_split(
     request_id: str,
     visitor: dict[str, Any],
     thread_selection: dict[str, Any],
-    total_banner_payout_cents: int = 100,
-) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    total_payout_cents: int = 100,
+    orchestrator_fee_pct: float = 0.05,
+) -> dict[str, Any]:
     """
-    Builds a simulated banner ad payload and calculates granular payout splits
-    and telemetry records sent back to the server per active designer/thread used.
+    Performs attribution and split analysis for a simulated banner ad & donation pool
+    across the specific federated origin servers that fulfilled this site request.
+    Uses each worker's base_payout_weight combined with their pairing affinity score.
     """
-    timestamp = datetime.now(timezone.utc).isoformat()
-    active_items = []
-    raw_shares: list[float] = []
+    orchestrator_fee_cents = int(round(total_payout_cents * orchestrator_fee_pct))
+    distributable_pool_cents = max(0, total_payout_cents - orchestrator_fee_cents)
 
+    active_items = []
+    raw_weights: list[float] = []
     for domain in ("writing", "css", "pictures"):
         sel = thread_selection["selections"][domain]
         worker: FederatedWorker = sel["worker"]
         affinity: float = sel["affinity"]
-        weight = round(worker.base_payout_weight * (0.5 + affinity), 4)
-        raw_shares.append(weight)
-        active_items.append((domain, worker, affinity, sel["selection_mode"], weight))
+        effective_weight = round(worker.base_payout_weight * (0.5 + affinity), 4)
+        raw_weights.append(effective_weight)
+        active_items.append((domain, worker, affinity, sel["selection_mode"], effective_weight))
 
-    weight_sum = sum(raw_shares) or 1.0
-    splits = []
-    telemetry_events = []
-    allocated_cents = 0
+    weight_sum = sum(raw_weights) or 1.0
+    server_allocations = []
+    allocated_so_far = 0
 
-    for idx, (domain, worker, affinity, mode, weight) in enumerate(active_items):
-        share_ratio = weight / weight_sum
+    for idx, (domain, worker, affinity, mode, eff_weight) in enumerate(active_items):
+        share_ratio = eff_weight / weight_sum
         if idx < len(active_items) - 1:
-            payout_cents = int(round(total_banner_payout_cents * share_ratio))
-            allocated_cents += payout_cents
+            cents = int(round(distributable_pool_cents * share_ratio))
+            allocated_so_far += cents
         else:
-            payout_cents = max(0, total_banner_payout_cents - allocated_cents)
+            cents = max(0, distributable_pool_cents - allocated_so_far)
 
-        split_entry = {
-            "domain": domain,
-            "worker_id": worker.worker_id,
-            "thread_id": worker.thread_id,
-            "owner_handle": worker.owner_handle,
-            "archetype": worker.archetype,
-            "selection_mode": mode,
-            "affinity_score": affinity,
-            "payout_share_ratio": round(share_ratio, 4),
-            "payout_cents": payout_cents,
-        }
-        splits.append(split_entry)
+        server_allocations.append(
+            {
+                "origin_server": worker.origin_server,
+                "domain": domain,
+                "worker_id": worker.worker_id,
+                "thread_id": worker.thread_id,
+                "owner_handle": worker.owner_handle,
+                "archetype": worker.archetype,
+                "selection_mode": mode,
+                "affinity_score": affinity,
+                "base_payout_weight": worker.base_payout_weight,
+                "effective_weight": eff_weight,
+                "normalized_share": round(share_ratio, 4),
+                "donation_cents": cents,
+                "donation_usd": round(cents / 100.0, 4),
+            }
+        )
 
-        telemetry_events.append(
+    return {
+        "analysis_version": "1.0",
+        "mode": "banner_ad_donation_split",
+        "request_id": request_id,
+        "visitor_id": visitor["visitor_id"],
+        "gross_banner_ad_cents": total_payout_cents,
+        "orchestrator_fee_pct": orchestrator_fee_pct,
+        "orchestrator_fee_cents": orchestrator_fee_cents,
+        "distributable_pool_cents": distributable_pool_cents,
+        "servers_used_count": len(server_allocations),
+        "funding_distribution_formula": (
+            "donation_i = remainder_safe(distributable_pool * "
+            "(base_weight_i * (0.5 + affinity_i)) / sum(effective_weights))"
+        ),
+        "server_allocations": server_allocations,
+        "server_callback_payload": {
+            "callback_endpoint": "/api/telemetry/payout-ack",
+            "request_id": request_id,
+            "visitor_id": visitor["visitor_id"],
+            "servers_used": [
+                {
+                    "origin_server": a["origin_server"],
+                    "worker_id": a["worker_id"],
+                    "thread_id": a["thread_id"],
+                    "share": a["normalized_share"],
+                    "amount_cents": a["donation_cents"],
+                }
+                for a in server_allocations
+            ],
+        },
+    }
+
+
+def build_banner_telemetry(
+    request_id: str,
+    visitor: dict[str, Any],
+    split_analysis: dict[str, Any],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    timestamp = datetime.now(timezone.utc).isoformat()
+    events = []
+    for a in split_analysis["server_allocations"]:
+        events.append(
             {
                 "event_id": f"tel_{uuid.uuid4().hex[:12]}",
                 "timestamp": timestamp,
                 "request_id": request_id,
                 "visitor_id": visitor["visitor_id"],
                 "visitor_archetype": visitor["archetype"],
-                "domain": domain,
-                "worker_id": worker.worker_id,
-                "thread_id": worker.thread_id,
-                "owner_handle": worker.owner_handle,
-                "designer_archetype": worker.archetype,
-                "selection_mode": mode,
-                "affinity_score": affinity,
-                "payout_cents": payout_cents,
-                "payout_share_ratio": round(share_ratio, 4),
+                "origin_server": a["origin_server"],
+                "domain": a["domain"],
+                "worker_id": a["worker_id"],
+                "thread_id": a["thread_id"],
+                "owner_handle": a["owner_handle"],
+                "designer_archetype": a["archetype"],
+                "selection_mode": a["selection_mode"],
+                "affinity_score": a["affinity_score"],
+                "payout_share_ratio": a["normalized_share"],
+                "payout_cents": a["donation_cents"],
             }
         )
 
-    banner_ad = {
-        "ad_slot_id": "banner_top_728x90_sim",
-        "campaign": "Federated Commons Attribution Split (Simulated)",
-        "total_payout_cents": total_banner_payout_cents,
-        "granular_splits": splits,
-        "telemetry_endpoint": "/api/telemetry",
-    }
-
-    return banner_ad, telemetry_events
-
-
-def record_telemetry_events(events: list[dict[str, Any]]) -> int:
-    """Appends granular designer telemetry records to local JSONL log."""
     with TELEMETRY_LOG_PATH.open("a", encoding="utf-8") as f:
         for ev in events:
             f.write(json.dumps(ev) + "\n")
-    return len(events)
+
+    banner = {
+        "ad_slot_id": "banner_top_728x90_sim",
+        "campaign": "Federated Commons Donation Split (Simulated)",
+        "gross_payout_cents": split_analysis["gross_banner_ad_cents"],
+        "orchestrator_fee_cents": split_analysis["orchestrator_fee_cents"],
+        "distributable_pool_cents": split_analysis["distributable_pool_cents"],
+        "granular_splits": split_analysis["server_allocations"],
+        "telemetry_endpoint": "/api/telemetry",
+        "payout_callback_endpoint": "/api/telemetry/payout-ack",
+    }
+    return banner, events
 
 
-def handle_site_request(seed: int | None = None, payout_cents: int = 100) -> dict[str, Any]:
+def aggregate_telemetry_by_server() -> dict[str, Any]:
+    """Reads telemetry_log.jsonl and aggregates total donations owed per federated origin server."""
+    if not TELEMETRY_LOG_PATH.exists():
+        return {"total_events": 0, "total_payout_cents": 0, "servers": {}}
+
+    servers: dict[str, dict[str, Any]] = {}
+    total_cents = 0
+    lines = [ln for ln in TELEMETRY_LOG_PATH.read_text(encoding="utf-8").strip().splitlines() if ln.strip()]
+    for ln in lines:
+        ev = json.loads(ln)
+        if "origin_server" not in ev:
+            continue
+        origin = ev.get("origin_server", "unknown")
+        cents = int(ev.get("payout_cents", 0))
+        total_cents += cents
+        if origin not in servers:
+            servers[origin] = {
+                "origin_server": origin,
+                "domain": ev.get("domain"),
+                "worker_id": ev.get("worker_id"),
+                "owner_handle": ev.get("owner_handle"),
+                "requests_served": 0,
+                "total_payout_cents": 0,
+            }
+        entry = servers[origin]
+        entry["requests_served"] += 1
+        entry["total_payout_cents"] += cents
+
+    return {
+        "total_events": len(lines),
+        "total_payout_cents": total_cents,
+        "servers": servers,
+    }
+
+
+def handle_site_request(
+    seed: int | None = None,
+    payout_cents: int = 100,
+    orchestrator_fee_pct: float = 0.05,
+) -> dict[str, Any]:
     """Orchestrates a single backend mockup site render without external LLM calls."""
     rng = random.Random(seed) if seed is not None else random.SystemRandom()
     request_id = f"req_{uuid.uuid4().hex[:12]}"
@@ -283,13 +380,18 @@ def handle_site_request(seed: int | None = None, payout_cents: int = 100) -> dic
     visitor = generate_visitor_personality(rng)
     thread_selection = select_federated_threads(visitor, rng)
     site_payload = synthesize_local_llm_content(visitor, thread_selection)
-    banner_ad, telemetry_events = build_banner_ad_and_telemetry(
+    split_analysis = analyze_banner_ad_and_donation_split(
         request_id=request_id,
         visitor=visitor,
         thread_selection=thread_selection,
-        total_banner_payout_cents=payout_cents,
+        total_payout_cents=payout_cents,
+        orchestrator_fee_pct=orchestrator_fee_pct,
     )
-    persisted_count = record_telemetry_events(telemetry_events)
+    banner_ad, telemetry_events = build_banner_telemetry(
+        request_id=request_id,
+        visitor=visitor,
+        split_analysis=split_analysis,
+    )
 
     return {
         "request_id": request_id,
@@ -302,6 +404,7 @@ def handle_site_request(seed: int | None = None, payout_cents: int = 100) -> dic
                 d: {
                     "worker_id": v["worker"].worker_id,
                     "thread_id": v["worker"].thread_id,
+                    "origin_server": v["worker"].origin_server,
                     "owner_handle": v["worker"].owner_handle,
                     "archetype": v["worker"].archetype,
                     "affinity": v["affinity"],
@@ -313,9 +416,10 @@ def handle_site_request(seed: int | None = None, payout_cents: int = 100) -> dic
             "rankings": thread_selection["rankings"],
         },
         "site_payload": site_payload,
+        "banner_ad_split_analysis": split_analysis,
         "banner_ad": banner_ad,
         "telemetry_ingest": {
-            "events_recorded": persisted_count,
+            "events_recorded": len(telemetry_events),
             "log_file": str(TELEMETRY_LOG_PATH),
             "events": telemetry_events,
         },
@@ -334,8 +438,7 @@ class FederatedPrototypeHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         if parsed.path == "/api/site":
-            response = handle_site_request()
-            self._send_json(200, response)
+            self._send_json(200, handle_site_request())
             return
 
         if parsed.path == "/api/workers":
@@ -345,6 +448,7 @@ class FederatedPrototypeHandler(BaseHTTPRequestHandler):
                     {
                         "worker_id": w.worker_id,
                         "owner_handle": w.owner_handle,
+                        "origin_server": w.origin_server,
                         "thread_id": w.thread_id,
                         "archetype": w.archetype,
                         "traits": w.traits,
@@ -363,22 +467,52 @@ class FederatedPrototypeHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"count": len(events), "events": events})
             return
 
-        self._send_json(404, {"error": "Not found", "endpoints": ["/api/site", "/api/workers", "/api/telemetry", "POST /api/telemetry"]})
+        if parsed.path == "/api/telemetry/payout-summary":
+            self._send_json(200, aggregate_telemetry_by_server())
+            return
+
+        self._send_json(
+            404,
+            {
+                "error": "Not found",
+                "endpoints": [
+                    "GET /api/site",
+                    "GET /api/workers",
+                    "GET /api/telemetry",
+                    "GET /api/telemetry/payout-summary",
+                    "POST /api/telemetry",
+                    "POST /api/telemetry/payout-ack",
+                ],
+            },
+        )
 
     def do_POST(self) -> None:
         parsed = urlparse(self.path)
-        if parsed.path == "/api/telemetry":
-            content_length = int(self.headers.get("Content-Length", "0"))
-            body = self.rfile.read(content_length) if content_length > 0 else b"{}"
-            try:
-                data = json.loads(body.decode("utf-8"))
-            except json.JSONDecodeError:
-                self._send_json(400, {"error": "Invalid JSON payload"})
-                return
+        content_length = int(self.headers.get("Content-Length", "0"))
+        body = self.rfile.read(content_length) if content_length > 0 else b"{}"
+        try:
+            data = json.loads(body.decode("utf-8"))
+        except json.JSONDecodeError:
+            self._send_json(400, {"error": "Invalid JSON payload"})
+            return
 
+        if parsed.path == "/api/telemetry":
             events = data.get("events") if isinstance(data, dict) and isinstance(data.get("events"), list) else [data]
-            count = record_telemetry_events(events)
-            self._send_json(201, {"status": "ingested", "events_recorded": count})
+            with TELEMETRY_LOG_PATH.open("a", encoding="utf-8") as f:
+                for ev in events:
+                    f.write(json.dumps(ev) + "\n")
+            self._send_json(201, {"status": "ingested", "events_recorded": len(events)})
+            return
+
+        if parsed.path == "/api/telemetry/payout-ack":
+            ack_entry = {
+                "ack_id": f"ack_{uuid.uuid4().hex[:10]}",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "received": data,
+            }
+            with TELEMETRY_LOG_PATH.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(ack_entry) + "\n")
+            self._send_json(202, {"status": "acknowledged", "ack": ack_entry})
             return
 
         self._send_json(404, {"error": "Not found"})
@@ -387,7 +521,10 @@ class FederatedPrototypeHandler(BaseHTTPRequestHandler):
 def run_server(host: str = "127.0.0.1", port: int = 8080) -> None:
     server = ThreadingHTTPServer((host, port), FederatedPrototypeHandler)
     print(f"Federated backend running at http://{host}:{port}")
-    print("Endpoints: GET /api/site | GET /api/workers | GET /api/telemetry | POST /api/telemetry")
+    print(
+        "Endpoints: GET /api/site | GET /api/workers | GET /api/telemetry | "
+        "GET /api/telemetry/payout-summary | POST /api/telemetry | POST /api/telemetry/payout-ack"
+    )
     try:
         server.serve_forever()
     except KeyboardInterrupt:
