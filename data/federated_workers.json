@@ -1,0 +1,402 @@
+[
+  {
+    "worker_id": "wrk_w_01",
+    "owner_handle": "@maren.editorial",
+    "domain": "writing",
+    "thread_id": "w_t1",
+    "archetype": "Architectural Essayist",
+    "traits": {
+      "density": 0.85,
+      "warmth": 0.35,
+      "structure": 0.9,
+      "experimentalism": 0.25,
+      "contrast": 0.6
+    },
+    "style_dataset": {
+      "headline": "Structural Intent Over Surface Ornament",
+      "lead": "Every layout is a negotiated boundary between system rules and human attention.",
+      "body_blocks": [
+        "When design delegates decisions to federated worker threads, each node contributes an opinionated fragment grounded in its creator's dataset.",
+        "Rather than flattening voice into a single monoculture prompt, multi-thread composition preserves tension between precision and variation."
+      ],
+      "cta": "Inspect Thread Provenance"
+    },
+    "base_payout_weight": 1.15
+  },
+  {
+    "worker_id": "wrk_w_02",
+    "owner_handle": "@sol.dispatch",
+    "domain": "writing",
+    "thread_id": "w_t2",
+    "archetype": "Field Dispatch Reporter",
+    "traits": {
+      "density": 0.55,
+      "warmth": 0.75,
+      "structure": 0.65,
+      "experimentalism": 0.45,
+      "contrast": 0.5
+    },
+    "style_dataset": {
+      "headline": "Notes From a Distributed Edge",
+      "lead": "Live signals from independent nodes, assembled per session without a central editorial gatekeeper.",
+      "body_blocks": [
+        "Today's session paired local cadence with a calibrated drift check so familiar patterns stay fresh without losing coherence.",
+        "Each paragraph carries its own worker signature and payout share."
+      ],
+      "cta": "Read Field Log"
+    },
+    "base_payout_weight": 1.0
+  },
+  {
+    "worker_id": "wrk_w_03",
+    "owner_handle": "@kestrel.poetics",
+    "domain": "writing",
+    "thread_id": "w_t3",
+    "archetype": "Fragmented Lyricist",
+    "traits": {
+      "density": 0.3,
+      "warmth": 0.85,
+      "structure": 0.35,
+      "experimentalism": 0.9,
+      "contrast": 0.8
+    },
+    "style_dataset": {
+      "headline": "Glass, Wire, and Quiet Cadence",
+      "lead": "Short lines leave room for the space between what is stated and what is felt.",
+      "body_blocks": [
+        "A small shift in rhythm alters the entire room.",
+        "Let the margin breathe; let the unexpected thread interrupt."
+      ],
+      "cta": "Enter Drift Stream"
+    },
+    "base_payout_weight": 1.05
+  },
+  {
+    "worker_id": "wrk_w_04",
+    "owner_handle": "@tomas.systems",
+    "domain": "writing",
+    "thread_id": "w_t4",
+    "archetype": "Systems Specifier",
+    "traits": {
+      "density": 0.9,
+      "warmth": 0.2,
+      "structure": 0.95,
+      "experimentalism": 0.3,
+      "contrast": 0.7
+    },
+    "style_dataset": {
+      "headline": "Deterministic Thread Routing & Telemetry Splits",
+      "lead": "Explicit trait vectors govern thread selection while bounded entropy prevents static lock-in.",
+      "body_blocks": [
+        "Five threads per capability domain allow parallel evaluation of stylistic fit and attribution weight.",
+        "Telemetry events record exact thread invocation upon render."
+      ],
+      "cta": "View Routing Spec"
+    },
+    "base_payout_weight": 1.2
+  },
+  {
+    "worker_id": "wrk_w_05",
+    "owner_handle": "@nina.commons",
+    "domain": "writing",
+    "thread_id": "w_t5",
+    "archetype": "Civic Commons Host",
+    "traits": {
+      "density": 0.5,
+      "warmth": 0.9,
+      "structure": 0.6,
+      "experimentalism": 0.55,
+      "contrast": 0.4
+    },
+    "style_dataset": {
+      "headline": "Shared Rooms Built by Many Hands",
+      "lead": "Personal datasets become collaborative rooms when visitors meet diverse creators.",
+      "body_blocks": [
+        "Nobody owns the whole room; everyone brings a distinct lens to the table.",
+        "Occasional cross-archetype pairings keep the conversation lively."
+      ],
+      "cta": "Join the Commons"
+    },
+    "base_payout_weight": 0.95
+  },
+  {
+    "worker_id": "wrk_c_01",
+    "owner_handle": "@devon.swissgrid",
+    "domain": "css",
+    "thread_id": "c_t1",
+    "archetype": "Swiss Grid Rationalist",
+    "traits": {
+      "density": 0.8,
+      "warmth": 0.25,
+      "structure": 0.95,
+      "experimentalism": 0.2,
+      "contrast": 0.85
+    },
+    "style_dataset": {
+      "css_vars": {
+        "--bg": "#f5f4f0",
+        "--surface": "#ffffff",
+        "--ink": "#111111",
+        "--accent": "#d9381e",
+        "--font-sans": "'Helvetica Neue', Arial, sans-serif",
+        "--radius": "0px",
+        "--grid-gap": "16px",
+        "--border-style": "1px solid #111111"
+      },
+      "layout_mode": "strict-12-col-hairline"
+    },
+    "base_payout_weight": 1.15
+  },
+  {
+    "worker_id": "wrk_c_02",
+    "owner_handle": "@claire.terracotta",
+    "domain": "css",
+    "thread_id": "c_t2",
+    "archetype": "Warm Tactile Editorialist",
+    "traits": {
+      "density": 0.5,
+      "warmth": 0.9,
+      "structure": 0.65,
+      "experimentalism": 0.45,
+      "contrast": 0.55
+    },
+    "style_dataset": {
+      "css_vars": {
+        "--bg": "#fbf6ef",
+        "--surface": "#fffcf7",
+        "--ink": "#2b2118",
+        "--accent": "#b85d2b",
+        "--font-sans": "Georgia, 'Times New Roman', serif",
+        "--radius": "10px",
+        "--grid-gap": "24px",
+        "--border-style": "1px solid rgba(43, 33, 24, 0.16)"
+      },
+      "layout_mode": "generous-column-flow"
+    },
+    "base_payout_weight": 1.05
+  },
+  {
+    "worker_id": "wrk_c_03",
+    "owner_handle": "@zuri.brutalist",
+    "domain": "css",
+    "thread_id": "c_t3",
+    "archetype": "Neo-Brutalist Experimentalist",
+    "traits": {
+      "density": 0.65,
+      "warmth": 0.4,
+      "structure": 0.3,
+      "experimentalism": 0.95,
+      "contrast": 0.95
+    },
+    "style_dataset": {
+      "css_vars": {
+        "--bg": "#e7ff47",
+        "--surface": "#ffffff",
+        "--ink": "#09090b",
+        "--accent": "#4f46e5",
+        "--font-sans": "'Courier New', monospace",
+        "--radius": "0px",
+        "--grid-gap": "12px",
+        "--border-style": "3px solid #09090b"
+      },
+      "layout_mode": "asymmetric-offset-blocks"
+    },
+    "base_payout_weight": 1.1
+  },
+  {
+    "worker_id": "wrk_c_04",
+    "owner_handle": "@henrik.nocturne",
+    "domain": "css",
+    "thread_id": "c_t4",
+    "archetype": "Low-Glare Nocturne",
+    "traits": {
+      "density": 0.7,
+      "warmth": 0.5,
+      "structure": 0.8,
+      "experimentalism": 0.4,
+      "contrast": 0.75
+    },
+    "style_dataset": {
+      "css_vars": {
+        "--bg": "#101318",
+        "--surface": "#181d26",
+        "--ink": "#e6edf3",
+        "--accent": "#38bdf8",
+        "--font-sans": "system-ui, -apple-system, sans-serif",
+        "--radius": "6px",
+        "--grid-gap": "20px",
+        "--border-style": "1px solid rgba(230, 237, 243, 0.14)"
+      },
+      "layout_mode": "focused-dark-panels"
+    },
+    "base_payout_weight": 1.0
+  },
+  {
+    "worker_id": "wrk_c_05",
+    "owner_handle": "@maya.botanical",
+    "domain": "css",
+    "thread_id": "c_t5",
+    "archetype": "Organic Ambient Minimalist",
+    "traits": {
+      "density": 0.35,
+      "warmth": 0.8,
+      "structure": 0.55,
+      "experimentalism": 0.65,
+      "contrast": 0.4
+    },
+    "style_dataset": {
+      "css_vars": {
+        "--bg": "#f2f5f0",
+        "--surface": "#fafbf9",
+        "--ink": "#1f2d24",
+        "--accent": "#2f6f4e",
+        "--font-sans": "system-ui, sans-serif",
+        "--radius": "18px",
+        "--grid-gap": "28px",
+        "--border-style": "1px solid rgba(31, 45, 36, 0.12)"
+      },
+      "layout_mode": "airy-card-drift"
+    },
+    "base_payout_weight": 0.95
+  },
+  {
+    "worker_id": "wrk_p_01",
+    "owner_handle": "@sora.monochrome",
+    "domain": "pictures",
+    "thread_id": "p_t1",
+    "archetype": "Silver Gelatin Documentarian",
+    "traits": {
+      "density": 0.75,
+      "warmth": 0.3,
+      "structure": 0.85,
+      "experimentalism": 0.25,
+      "contrast": 0.9
+    },
+    "style_dataset": {
+      "slot": "hero_visual",
+      "alt": "High-contrast monochrome architectural study of concrete arches and light shafts",
+      "svg_spec": {
+        "viewBox": "0 0 800 320",
+        "palette": [
+          "#141414",
+          "#f4f4f2",
+          "#6e6e6e"
+        ],
+        "motif": "arch-geometry"
+      }
+    },
+    "base_payout_weight": 1.1
+  },
+  {
+    "worker_id": "wrk_p_02",
+    "owner_handle": "@rafa.risograph",
+    "domain": "pictures",
+    "thread_id": "p_t2",
+    "archetype": "Risograph Printmaker",
+    "traits": {
+      "density": 0.6,
+      "warmth": 0.85,
+      "structure": 0.5,
+      "experimentalism": 0.8,
+      "contrast": 0.85
+    },
+    "style_dataset": {
+      "slot": "hero_visual",
+      "alt": "Overlapping risograph ink circles in vermilion and cobalt with halftone texture",
+      "svg_spec": {
+        "viewBox": "0 0 800 320",
+        "palette": [
+          "#ff4d2d",
+          "#1d4ed8",
+          "#fef3c7"
+        ],
+        "motif": "riso-halftone-circles"
+      }
+    },
+    "base_payout_weight": 1.05
+  },
+  {
+    "worker_id": "wrk_p_03",
+    "owner_handle": "@linnea.cartography",
+    "domain": "pictures",
+    "thread_id": "p_t3",
+    "archetype": "Topographic Vector Weaver",
+    "traits": {
+      "density": 0.85,
+      "warmth": 0.45,
+      "structure": 0.9,
+      "experimentalism": 0.5,
+      "contrast": 0.6
+    },
+    "style_dataset": {
+      "slot": "hero_visual",
+      "alt": "Contour lines mapping elevation nodes across a federated network mesh",
+      "svg_spec": {
+        "viewBox": "0 0 800 320",
+        "palette": [
+          "#0f172a",
+          "#0d9488",
+          "#e2e8f0"
+        ],
+        "motif": "contour-mesh"
+      }
+    },
+    "base_payout_weight": 1.0
+  },
+  {
+    "worker_id": "wrk_p_04",
+    "owner_handle": "@amir.kinetic",
+    "domain": "pictures",
+    "thread_id": "p_t4",
+    "archetype": "Kinetic Wireframe Artist",
+    "traits": {
+      "density": 0.45,
+      "warmth": 0.55,
+      "structure": 0.35,
+      "experimentalism": 0.95,
+      "contrast": 0.75
+    },
+    "style_dataset": {
+      "slot": "hero_visual",
+      "alt": "Intersecting diagonal vectors and floating signal nodes",
+      "svg_spec": {
+        "viewBox": "0 0 800 320",
+        "palette": [
+          "#111827",
+          "#f59e0b",
+          "#ec4899"
+        ],
+        "motif": "kinetic-vectors"
+      }
+    },
+    "base_payout_weight": 1.0
+  },
+  {
+    "worker_id": "wrk_p_05",
+    "owner_handle": "@hana.stillness",
+    "domain": "pictures",
+    "thread_id": "p_t5",
+    "archetype": "Minimalist Horizon Painter",
+    "traits": {
+      "density": 0.25,
+      "warmth": 0.75,
+      "structure": 0.7,
+      "experimentalism": 0.4,
+      "contrast": 0.35
+    },
+    "style_dataset": {
+      "slot": "hero_visual",
+      "alt": "Calm soft-edged horizon bands in muted sage and warm sand",
+      "svg_spec": {
+        "viewBox": "0 0 800 320",
+        "palette": [
+          "#dce5dc",
+          "#efe6d8",
+          "#4a6b5d"
+        ],
+        "motif": "horizon-bands"
+      }
+    },
+    "base_payout_weight": 0.9
+  }
+]
